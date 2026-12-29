@@ -1,0 +1,18 @@
+make,model_name,trim_level,customer_type,total_vehicles
+VoltMotors,AeroS,Long Range AWD,individual,11
+VoltMotors,AeroS,Long Range AWD,fleet,3
+VoltMotors,AeroS,Long Range AWD,lease,3
+VoltMotors,AeroS,Standard RWD,individual,11
+VoltMotors,AeroS,Standard RWD,fleet,3
+VoltMotors,AeroS,Standard RWD,lease,3
+VoltMotors,CargoV,Fleet Van,individual,12
+VoltMotors,CargoV,Fleet Van,fleet,4
+VoltMotors,LuxE,Grand Touring,individual,11
+VoltMotors,LuxE,Grand Touring,fleet,3
+VoltMotors,LuxE,Grand Touring,lease,2
+VoltMotors,TerraX,Base SUV,individual,11
+VoltMotors,TerraX,Base SUV,fleet,3
+VoltMotors,TerraX,Base SUV,lease,3
+VoltMotors,TerraX,Performance AWD,individual,12
+VoltMotors,TerraX,Performance AWD,fleet,4
+VoltMotors,TerraX,Performance AWD,lease,1

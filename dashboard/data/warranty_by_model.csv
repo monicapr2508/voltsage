@@ -1,0 +1,5 @@
+model_code,chemistry,total_claims,avg_soh_at_claim_pct,avg_odometer_km,total_claimed,total_approved
+BM-LFP-60-V1,LFP,17,73.00,70847,98950.00,37440.00
+BM-NMC-75-V1,NMC,17,72.59,70106,97900.00,21960.00
+BM-NMC-100-V2,NMC,8,73.50,73600,48400.00,18720.00
+BM-NCA-90-V2,NCA,8,71.50,70000,46000.00,15480.00

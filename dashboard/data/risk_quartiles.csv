@@ -1,0 +1,5 @@
+risk_quartile,pack_count,min_soh_pct,avg_soh_pct,max_soh_pct,avg_resistance_mohm,avg_cell_delta_mv
+1,25,68.00,71.60,75.00,55.14,49.10
+2,25,76.00,79.56,83.00,46.38,37.16
+3,25,84.00,87.68,92.00,37.45,24.98
+4,25,92.00,95.64,99.00,28.70,13.04

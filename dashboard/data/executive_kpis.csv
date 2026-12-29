@@ -1,0 +1,2 @@
+total_vehicles,total_battery_packs,total_charging_sessions,total_energy_delivered_kwh,fleet_avg_soh_pct,total_service_visits,total_warranty_claims,approved_or_settled_claims
+100,100,1000,38300.00,83.48,100,50,20

@@ -1,0 +1,6 @@
+claim_reason,total_claims,approved_claims,rejected_claims,approval_rate_pct,avg_days_to_resolve,avg_claimed_amount
+connector_defect,10,0,0,,,6125.00
+cell_failure,10,10,0,100.00,25.0,5675.00
+thermal_event,10,0,10,0.00,25.0,5825.00
+bms_fault,10,0,0,,,5975.00
+soh_below_threshold,10,10,0,100.00,25.0,5525.00

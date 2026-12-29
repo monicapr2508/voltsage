@@ -1,0 +1,6 @@
+claim_status,total_claims,share_pct,total_claimed_amount,total_approved_amount,avg_soh_at_claim_pct
+under_review,10,20.00,59750.00,0.00,74.50
+settled,10,20.00,56750.00,47400.00,72.50
+approved,10,20.00,55250.00,46200.00,71.50
+rejected,10,20.00,58250.00,0.00,73.50
+submitted,10,20.00,61250.00,0.00,71.50

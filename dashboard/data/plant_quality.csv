@@ -1,0 +1,5 @@
+manufacturing_plant,packs_produced,avg_soh_pct,avg_resistance_mohm,avg_cell_delta_mv
+Oslo Assembly,25,84.76,40.66,29.36
+Chennai Cell Hub,25,84.08,41.41,30.38
+Berlin Pack Plant,25,83.14,42.44,31.78
+Gigafactory Nevada,25,81.95,43.75,33.57

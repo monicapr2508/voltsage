@@ -1,0 +1,4 @@
+charger_type,total_sessions,share_pct,avg_energy_kwh,avg_power_kw,avg_max_battery_temp_c,avg_duration_mins
+AC_L2,600,60.00,37.38,11.00,28.00,150.0
+DC_FAST,300,30.00,38.17,120.00,42.50,40.0
+AC_L1,100,10.00,44.25,40.81,32.79,113.7

@@ -1,0 +1,3 @@
+charging_profile,battery_count,avg_dc_fast_pct,avg_max_temp_c,avg_latest_soh_pct,avg_cycles
+Moderate DC Fast (25-49%),90,33.33,32.83,83.71,320
+AC Dominant (<25% DC),10,0.00,32.79,82.80,305

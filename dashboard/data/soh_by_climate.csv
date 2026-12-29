@@ -1,0 +1,5 @@
+climate_zone,vehicles_in_zone,avg_soh_pct,avg_resistance_mohm,avg_cell_delta_mv,avg_operating_temp_c
+cold,33,84.09,41.40,30.36,25.25
+temperate,33,83.82,41.70,30.77,25.54
+arid_hot,18,82.63,43.00,32.55,25.92
+tropical_hot,16,82.50,43.15,32.75,25.05

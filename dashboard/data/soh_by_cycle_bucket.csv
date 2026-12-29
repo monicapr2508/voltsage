@@ -1,0 +1,6 @@
+cycle_bucket,reading_count,avg_soh_pct,avg_resistance_mohm,avg_voltage_delta_mv
+01: 0 - 99 cycles,107,83.52,42.02,31.21
+02: 100 - 199 cycles,123,83.32,42.25,31.52
+03: 200 - 299 cycles,102,83.38,42.18,31.43
+04: 300 - 399 cycles,99,83.61,41.93,31.09
+05: 400+ cycles,69,83.70,41.83,30.96

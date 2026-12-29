@@ -1,0 +1,4 @@
+chemistry,total_packs,total_readings,avg_soh_pct,min_soh_pct,max_soh_pct,avg_cycles,avg_resistance_mohm
+NMC,50,250,83.77,68.00,99.00,228,41.75
+NCA,17,85,83.71,69.00,99.00,225,41.82
+LFP,33,165,82.93,68.00,98.00,231,42.67

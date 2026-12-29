@@ -1,0 +1,6 @@
+service_type,total_visits,visits_with_fault_code,avg_labor_cost,avg_parts_cost,avg_total_cost,avg_odometer_km
+software_update,20,10,280.00,400.00,680.00,64650
+repair,20,10,300.00,360.00,660.00,63550
+diagnostic,20,10,285.00,320.00,605.00,62450
+recall,20,10,277.50,260.00,537.50,60250
+routine_inspection,20,10,287.50,280.00,567.50,61350

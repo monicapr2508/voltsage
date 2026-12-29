@@ -1,0 +1,5 @@
+climate_zone,total_sessions,avg_ambient_temp_c,avg_max_battery_temp_c,peak_battery_temp_c,avg_temp_rise_c
+temperate,333,24.68,35.27,42.50,10.59
+tropical_hot,166,27.43,35.25,42.50,7.82
+arid_hot,168,19.50,28.00,28.00,8.50
+cold,83,22.93,28.00,28.00,5.07
