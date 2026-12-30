@@ -14,7 +14,7 @@ import streamlit as st
 
 # ── Page Config ────────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="VoltSage — EV Fleet & Battery Health",
+    page_title="VoltSage ",
     page_icon="favicon.png",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -1550,4 +1550,4 @@ elif page == "Access Log" and st.session_state.user_email in ADMIN_EMAILS:
     st.dataframe(df_users, use_container_width=True, hide_index=True)
 
     st.subheader("Login & Signup Activity")
-    st.dataframe(df_logs, use_container_width=True, hide_index=True)git add app.py favicon.png
+    st.dataframe(df_logs, use_container_width=True, hide_index=True)
