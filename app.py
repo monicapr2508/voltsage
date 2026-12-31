@@ -770,14 +770,15 @@ if not st.session_state.authenticated:
                 key="login_pwd",
             )
             if st.button("Sign In to Console →", use_container_width=True, key="btn_login"):
-                if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+\$", login_email.strip()):
+                email_clean = (login_email or "").strip().lower()
+                if "@" not in email_clean or "." not in email_clean.split("@")[-1]:
                     show_alert("Please enter a valid email address.", "error")
                 else:
-                    ok, msg = verify_user(login_email, login_password)
+                    ok, msg = verify_user(email_clean, login_password)
                     if ok:
                         show_alert(msg, "success")
                         st.session_state.authenticated = True
-                        st.session_state.user_email = login_email.strip().lower()
+                        st.session_state.user_email = email_clean
                         st.rerun()
                     else:
                         show_alert(msg, "error")
@@ -828,12 +829,13 @@ if not st.session_state.authenticated:
                     )
 
             if st.button("Save & Create Account", use_container_width=True, key="btn_reg"):
-                if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+\$", reg_email.strip()):
+                email_clean = (reg_email or "").strip().lower()
+                if "@" not in email_clean or "." not in email_clean.split("@")[-1]:
                     show_alert("Please enter a valid email address.", "error")
                 elif reg_password != reg_confirm:
                     show_alert("Passwords do not match.", "error")
                 else:
-                    ok, msg = register_user(reg_email, reg_password)
+                    ok, msg = register_user(email_clean, reg_password)
                     show_alert(msg, "success" if ok else "error")
 
         st.markdown(
@@ -918,4 +920,638 @@ with st.sidebar:
 
     _kpi_sb = load_csv("executive_kpis.csv")
     _risk_sb = load_csv("risk_quartiles.csv")
-    _
+    _csv_count = len(list(DATA_DIR.glob("*.csv"))) if DATA_DIR.exists() else 0
+
+    if not _kpi_sb.empty:
+        _soh = float(_kpi_sb.iloc[0]["fleet_avg_soh_pct"])
+        _packs = int(_kpi_sb.iloc[0]["total_battery_packs"])
+        _kwh = float(_kpi_sb.iloc[0]["total_energy_delivered_kwh"])
+        _q1 = (
+            int(_risk_sb[_risk_sb["risk_quartile"] == 1]["pack_count"].iloc[0])
+            if not _risk_sb.empty
+            else 0
+        )
+
+        st.markdown(
+            f"""
+            <div class="health-card">
+                <div class="health-label">Fleet Avg SoH · {_packs} Packs</div>
+                <div class="health-value">{_soh:.1f}% <span style="font-size:0.75rem; color:#8C9A94; font-weight:400;">Optimal</span></div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:{min(_soh, 100)}%;"></div>
+                </div>
+            </div>
+        """,
+            unsafe_allow_html=True,
+        )
+
+        st.caption("FLEET SNAPSHOT")
+        st.markdown(
+            f"""
+            <div class="health-card" style="margin-top:4px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span style="color:#8C9A94; font-size:0.78rem;">Energy Delivered</span>
+                    <span style="color:#F4F7F5; font-size:0.8rem; font-weight:700;">{_kwh/1000:.1f} MWh</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span style="color:#8C9A94; font-size:0.78rem;">Q1 Critical Packs</span>
+                    <span style="color:#F59E0B; font-size:0.8rem; font-weight:700;">{_q1}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:#8C9A94; font-size:0.78rem;">Active Datasets</span>
+                    <span style="color:#A3E635; font-size:0.8rem; font-weight:700;">{_csv_count} CSVs</span>
+                </div>
+            </div>
+        """,
+            unsafe_allow_html=True,
+        )
+
+    # Sidebar User Profile Card (escaped)
+    _email_raw = st.session_state.user_email or "user@voltsage.io"
+    _email_safe = html.escape(_email_raw)
+    _initial = html.escape(_email_raw[0].upper())
+    _role_label = "● Admin Access" if _email_raw in ADMIN_EMAILS else "● Member Access"
+    st.caption("ACCOUNT")
+    st.markdown(
+        f"""
+        <div class="user-card">
+            <div class="user-avatar">{_initial}</div>
+            <div class="user-meta">
+                <div class="user-email" title="{_email_safe}">{_email_safe}</div>
+                <div class="user-role">{_role_label}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("Sign Out", use_container_width=True, key="sb_signout"):
+        st.session_state.authenticated = False
+        st.session_state.user_email = None
+        st.rerun()
+
+    st.divider()
+    st.markdown(
+        '<div style="color:#6B7C75; font-size:0.72rem; line-height:1.5;">'
+        "<strong>VoltSage Console v1.0</strong><br>"
+        "Source: Local Telemetry Store<br>"
+        "Status: Connected"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+# ── Page 1: Executive Overview ─────────────────────────────────────────────────
+if page == "Executive Overview":
+    st.title("VoltSage — Executive Overview")
+    st.markdown(
+        '<p class="subtitle">Fleet composition, State of Health (SoH) trends, and manufacturing plant quality</p>',
+        unsafe_allow_html=True,
+    )
+
+    kpis = load_csv("executive_kpis.csv")
+    if not kpis.empty:
+        row = kpis.iloc[0]
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Battery Packs", f"{int(row['total_battery_packs']):,}")
+        c2.metric("Total Vehicles", f"{int(row['total_vehicles']):,}")
+        c3.metric("Avg SoH", f"{row['fleet_avg_soh_pct']:.2f}%")
+        c4.metric("Energy Delivered", f"{row['total_energy_delivered_kwh']:,.0f} kWh")
+    else:
+        st.error("Could not find `dashboard/data/executive_kpis.csv`.")
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        df_chem = load_csv("soh_by_chemistry.csv")
+        if not df_chem.empty:
+            df_chem = df_chem.sort_values(by="avg_soh_pct", ascending=False)
+            fig = px.bar(
+                df_chem,
+                x="chemistry",
+                y="avg_soh_pct",
+                text="avg_soh_pct",
+                labels={
+                    "chemistry": "Battery Chemistry",
+                    "avg_soh_pct": "Avg SoH (%)",
+                },
+                color_discrete_sequence=["#A3E635"],
+            )
+            fig.update_traces(
+                texttemplate="%{text:.1f}%",
+                textposition="outside",
+                marker_line_color="#131A17",
+                marker_line_width=1.5,
+            )
+            fig.update_yaxes(range=[0, 105])
+            st.plotly_chart(
+                style_fig(fig, "Avg State of Health (SoH) by Chemistry"),
+                use_container_width=True,
+            )
+
+    with col2:
+        df_cycles = load_csv("soh_by_cycle_bucket.csv")
+        if not df_cycles.empty:
+            fig = px.line(
+                df_cycles,
+                x="cycle_bucket",
+                y="avg_soh_pct",
+                markers=True,
+                labels={"cycle_bucket": "Cycle Range", "avg_soh_pct": "Avg SoH (%)"},
+                color_discrete_sequence=["#F59E0B"],
+            )
+            fig.update_traces(line_width=3, marker_size=8)
+            fig.update_yaxes(range=[60, 100])
+            st.plotly_chart(
+                style_fig(fig, "SoH Degradation by Cycle Bucket"),
+                use_container_width=True,
+            )
+
+    col3, col4 = st.columns(2)
+    with col3:
+        df_fleet = load_csv("fleet_overview.csv")
+        if not df_fleet.empty:
+            fig = px.pie(
+                df_fleet,
+                names="model_name",
+                values="total_vehicles",
+                hole=0.55,
+                color_discrete_sequence=[
+                    "#A3E635",
+                    "#F59E0B",
+                    "#10B981",
+                    "#14B8A6",
+                    "#84CC16",
+                ],
+            )
+            fig.update_traces(textposition="inside", textinfo="percent+label")
+            st.plotly_chart(
+                style_fig(fig, "Fleet Vehicle Composition"), use_container_width=True
+            )
+
+    with col4:
+        df_plant = load_csv("plant_quality.csv")
+        if not df_plant.empty:
+            df_plant = df_plant.sort_values(by="avg_soh_pct", ascending=False)
+            fig = px.bar(
+                df_plant,
+                x="manufacturing_plant",
+                y="avg_soh_pct",
+                text="avg_soh_pct",
+                labels={
+                    "manufacturing_plant": "Manufacturing Plant",
+                    "avg_soh_pct": "Avg SoH (%)",
+                },
+                color_discrete_sequence=["#10B981"],
+            )
+            fig.update_traces(
+                texttemplate="%{text:.1f}%",
+                textposition="outside",
+                marker_line_color="#131A17",
+                marker_line_width=1.5,
+            )
+            fig.update_yaxes(range=[0, 105])
+            st.plotly_chart(
+                style_fig(fig, "Manufacturing Plant Quality (Avg SoH)"),
+                use_container_width=True,
+            )
+
+# ── Page 2: Charging & Energy ──────────────────────────────────────────────────
+elif page == "Charging & Energy":
+    st.title("Charging & Energy Analytics")
+    st.markdown(
+        '<p class="subtitle">Tradeoff between charging power, session duration, and peak battery temperature</p>',
+        unsafe_allow_html=True,
+    )
+
+    df_chg = load_csv("charging_by_type.csv")
+    if not df_chg.empty:
+        st.markdown(
+            '<div class="insight-box"><strong>Key Insight:</strong> DC Fast Charging accounts for <strong>30%</strong> of sessions at <strong>120 kW</strong> avg power, pushing peak battery temperature to <strong>42.5°C</strong>—roughly <strong>14.5°C hotter</strong> than AC Level 2 charging.</div>',
+            unsafe_allow_html=True,
+        )
+
+        fig_bubble = px.scatter(
+            df_chg,
+            x="avg_power_kw",
+            y="avg_max_battery_temp_c",
+            size="total_sessions",
+            color="charger_type",
+            text="charger_type",
+            size_max=70,
+            labels={
+                "avg_power_kw": "Average Power (kW)",
+                "avg_max_battery_temp_c": "Avg Max Battery Temp (°C)",
+                "charger_type": "Charger Type",
+                "total_sessions": "Sessions",
+            },
+            color_discrete_sequence=["#A3E635", "#F59E0B", "#10B981"],
+        )
+        fig_bubble.update_traces(
+            textposition="top center", textfont=dict(color="#F4F7F5", size=12)
+        )
+        fig_bubble.update_yaxes(range=[20, 50])
+        fig_bubble.update_xaxes(range=[0, 145])
+        st.plotly_chart(
+            style_fig(
+                fig_bubble,
+                "Thermal Tradeoff: Charging Power vs. Peak Battery Temperature (Bubble Size = Sessions)",
+                height=390,
+            ),
+            use_container_width=True,
+        )
+
+        left, right = st.columns([1, 2])
+        with left:
+            fig_pie = px.pie(
+                df_chg,
+                names="charger_type",
+                values="share_pct",
+                hole=0.62,
+                color_discrete_sequence=["#A3E635", "#F59E0B", "#10B981"],
+            )
+            fig_pie.update_traces(textposition="inside", textinfo="percent+label")
+            st.plotly_chart(
+                style_fig(fig_pie, "Session Share", height=320),
+                use_container_width=True,
+            )
+
+        with right:
+            df_dur = df_chg.sort_values(by="avg_duration_mins", ascending=True)
+            fig_h = px.bar(
+                df_dur,
+                y="charger_type",
+                x="avg_duration_mins",
+                orientation="h",
+                text="avg_duration_mins",
+                color="charger_type",
+                labels={
+                    "charger_type": "",
+                    "avg_duration_mins": "Average Session Duration (Minutes)",
+                },
+                color_discrete_sequence=["#F59E0B", "#10B981", "#A3E635"],
+            )
+            fig_h.update_traces(texttemplate="%{text:.0f} mins", textposition="outside")
+            fig_h.update_xaxes(range=[0, 185])
+            fig_h.update_layout(showlegend=False)
+            st.plotly_chart(
+                style_fig(
+                    fig_h, "Session Duration Comparison by Charger Type", height=320
+                ),
+                use_container_width=True,
+            )
+
+        with st.expander("View Underlying Charging Data"):
+            st.dataframe(df_chg, use_container_width=True)
+    else:
+        st.warning("Could not find `dashboard/data/charging_by_type.csv`.")
+
+# ── Page 3: Thermal & Climate Impact ───────────────────────────────────────────
+elif page == "Thermal & Climate Impact":
+    st.title("Thermal & Climate Impact")
+    st.markdown(
+        '<p class="subtitle">Regional ambient heat exposure, thermal rise during sessions, and battery health degradation</p>',
+        unsafe_allow_html=True,
+    )
+
+    df_soh_c = load_csv("soh_by_climate.csv")
+    df_thm_c = load_csv("thermal_by_climate.csv")
+
+    if not df_thm_c.empty:
+        fig_grp = go.Figure()
+        fig_grp.add_trace(
+            go.Bar(
+                name="Avg Ambient Temp (°C)",
+                x=df_thm_c["climate_zone"],
+                y=df_thm_c["avg_ambient_temp_c"],
+                marker_color="#10B981",
+                text=df_thm_c["avg_ambient_temp_c"].round(1),
+                textposition="outside",
+            )
+        )
+        fig_grp.add_trace(
+            go.Bar(
+                name="Avg Max Battery Temp (°C)",
+                x=df_thm_c["climate_zone"],
+                y=df_thm_c["avg_max_battery_temp_c"],
+                marker_color="#A3E635",
+                text=df_thm_c["avg_max_battery_temp_c"].round(1),
+                textposition="outside",
+            )
+        )
+        fig_grp.add_trace(
+            go.Bar(
+                name="Peak Battery Temp (°C)",
+                x=df_thm_c["climate_zone"],
+                y=df_thm_c["peak_battery_temp_c"],
+                marker_color="#F59E0B",
+                text=df_thm_c["peak_battery_temp_c"].round(1),
+                textposition="outside",
+            )
+        )
+        fig_grp.update_layout(barmode="group")
+        fig_grp.update_yaxes(range=[0, 52], title="Temperature (°C)")
+        st.plotly_chart(
+            style_fig(
+                fig_grp, "Temperature Profile Across Climate Zones", height=380
+            ),
+            use_container_width=True,
+        )
+
+    if not df_soh_c.empty:
+        col_l, col_r = st.columns([1.2, 1])
+        with col_l:
+            fig_sc = px.scatter(
+                df_soh_c,
+                x="avg_resistance_mohm",
+                y="avg_cell_delta_mv",
+                size="vehicles_in_zone",
+                color="avg_soh_pct",
+                text="climate_zone",
+                color_continuous_scale=["#F59E0B", "#A3E635", "#10B981"],
+                labels={
+                    "avg_resistance_mohm": "Avg Resistance (mΩ)",
+                    "avg_cell_delta_mv": "Avg Cell Delta (mV)",
+                    "avg_soh_pct": "Avg SoH (%)",
+                },
+            )
+            fig_sc.update_traces(
+                textposition="top center", textfont=dict(color="#F4F7F5")
+            )
+            st.plotly_chart(
+                style_fig(
+                    fig_sc,
+                    "Cell Imbalance vs. Internal Resistance by Zone",
+                    height=340,
+                ),
+                use_container_width=True,
+            )
+
+        with col_r:
+            st.subheader("Climate Zone Health Summary")
+            st.dataframe(
+                df_soh_c[
+                    [
+                        "climate_zone",
+                        "vehicles_in_zone",
+                        "avg_soh_pct",
+                        "avg_resistance_mohm",
+                        "avg_cell_delta_mv",
+                    ]
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
+# ── Page 4: Warranty & Risk ────────────────────────────────────────────────────
+elif page == "Warranty & Risk":
+    st.title("Warranty & Risk Monitoring")
+    st.markdown(
+        '<p class="subtitle">Triage console for at-risk battery packs, composite risk scores, and warranty claims</p>',
+        unsafe_allow_html=True,
+    )
+
+    df_q = load_csv("risk_quartiles.csv")
+    df_top = load_csv("top_risk_vehicles.csv")
+
+    if not df_q.empty:
+        st.caption("FLEET RISK QUARTILE BREAKDOWN")
+        q_cols = st.columns(4)
+        q_colors = ["#EF4444", "#F59E0B", "#A3E635", "#10B981"]
+        q_labels = ["Q1 · CRITICAL", "Q2 · ELEVATED", "Q3 · MODERATE", "Q4 · HEALTHY"]
+        for i, (_, r) in enumerate(df_q.sort_values("risk_quartile").iterrows()):
+            if i < 4:
+                with q_cols[i]:
+                    st.markdown(
+                        f"""
+                        <div class="quartile-card" style="border-top: 3px solid {q_colors[i]};">
+                            <div style="font-size:0.72rem; color:{q_colors[i]}; font-weight:700; letter-spacing:0.06em;">{q_labels[i]}</div>
+                            <div style="font-size:1.7rem; font-weight:800; color:#F4F7F5; margin:4px 0;">{int(r['pack_count'])} <span style="font-size:0.85rem; color:#8C9A94; font-weight:400;">packs</span></div>
+                            <div style="font-size:0.8rem; color:#CBD5E1;">Avg SoH: <strong>{r['avg_soh_pct']:.1f}%</strong> · {r['avg_resistance_mohm']:.1f} mΩ</div>
+                        </div>
+                    """,
+                        unsafe_allow_html=True,
+                    )
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    if not df_top.empty:
+        f1, f2 = st.columns([1, 2])
+        with f1:
+            zones = ["All Zones"] + sorted(df_top["climate_zone"].unique().tolist())
+            sel_zone = st.selectbox("Filter Watchlist by Climate Zone", zones)
+        with f2:
+            min_score = st.slider(
+                "Minimum Composite Risk Score",
+                int(df_top["composite_risk_score"].min()),
+                int(df_top["composite_risk_score"].max()),
+                int(df_top["composite_risk_score"].min()),
+            )
+
+        filtered = df_top[df_top["composite_risk_score"] >= min_score]
+        if sel_zone != "All Zones":
+            filtered = filtered[filtered["climate_zone"] == sel_zone]
+
+        r_left, r_right = st.columns([1, 1.6])
+        with r_left:
+            df_bar = filtered.sort_values(by="composite_risk_score", ascending=True)
+            fig_r = px.bar(
+                df_bar,
+                y="serial_number",
+                x="composite_risk_score",
+                orientation="h",
+                color="composite_risk_score",
+                color_continuous_scale=["#F59E0B", "#EF4444"],
+                text="composite_risk_score",
+                labels={
+                    "serial_number": "Pack Serial",
+                    "composite_risk_score": "Risk Score",
+                },
+            )
+            fig_r.update_traces(textposition="outside")
+            fig_r.update_layout(coloraxis_showscale=False)
+            fig_r.update_xaxes(range=[0, 100])
+            st.plotly_chart(
+                style_fig(fig_r, "Top Risk Packs by Composite Score", height=400),
+                use_container_width=True,
+            )
+
+        with r_right:
+            st.subheader(f"Active Watchlist ({len(filtered)} Vehicles)")
+            st.dataframe(
+                filtered[
+                    [
+                        "serial_number",
+                        "model_code",
+                        "climate_zone",
+                        "soh_pct",
+                        "dc_fast_pct",
+                        "warranty_claims",
+                        "composite_risk_score",
+                    ]
+                ],
+                use_container_width=True,
+                hide_index=True,
+                height=360,
+            )
+
+# ── Page 5: Data Explorer ──────────────────────────────────────────────────────
+elif page == "Data Explorer":
+    st.title("Data Explorer")
+    st.markdown(
+        '<p class="subtitle">Interactive workspace to filter, profile, visualize, and export VoltSage datasets</p>',
+        unsafe_allow_html=True,
+    )
+
+    csv_files = (
+        sorted([f.name for f in DATA_DIR.glob("*.csv")]) if DATA_DIR.exists() else []
+    )
+    if csv_files:
+        top_l, top_r = st.columns([2, 1.5])
+        with top_l:
+            selected = st.selectbox("Select Dataset", csv_files)
+        df_sel = load_csv(selected)
+        with top_r:
+            search_query = st.text_input(
+                "Search across rows",
+                placeholder="Type a keyword, zone, model, or VIN...",
+            )
+
+        df_view = df_sel.copy()
+        if search_query.strip():
+            mask = (
+                df_view.astype(str)
+                .apply(
+                    lambda col: col.str.contains(
+                        search_query.strip(), case=False, na=False
+                    )
+                )
+                .any(axis=1)
+            )
+            df_view = df_view[mask]
+
+        num_cols = df_sel.select_dtypes(include="number").columns.tolist()
+        missing_count = int(df_sel.isna().sum().sum())
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Rows Shown", f"{len(df_view):,}")
+        c2.metric("Columns", f"{len(df_sel.columns):,}")
+        c3.metric("Numeric Fields", f"{len(num_cols):,}")
+        c4.metric("Missing Values", f"{missing_count:,}")
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        tab_data, tab_viz, tab_schema = st.tabs(
+            ["Data Grid", "Quick Visual", "Schema & Summary"]
+        )
+
+        with tab_data:
+            cols_to_show = st.multiselect(
+                "Visible Columns",
+                options=df_sel.columns.tolist(),
+                default=df_sel.columns.tolist(),
+            )
+            st.dataframe(
+                df_view[cols_to_show] if cols_to_show else df_view,
+                use_container_width=True,
+                height=380,
+            )
+
+            d_l, d_r = st.columns([1, 4])
+            with d_l:
+                st.download_button(
+                    label="Export Filtered CSV",
+                    data=(df_view[cols_to_show] if cols_to_show else df_view)
+                    .to_csv(index=False)
+                    .encode("utf-8"),
+                    file_name=f"filtered_{selected}",
+                    mime="text/csv",
+                )
+            with d_r:
+                st.caption(
+                    f"Showing {len(df_view):,} of {len(df_sel):,} total rows from `{selected}`"
+                )
+
+        with tab_viz:
+            if len(num_cols) >= 1 and len(df_view) >= 1:
+                v1, v2, v3 = st.columns(3)
+                with v1:
+                    x_axis = st.selectbox(
+                        "X-Axis", df_view.columns.tolist(), index=0
+                    )
+                with v2:
+                    y_axis = st.selectbox("Y-Axis (Numeric)", num_cols, index=0)
+                with v3:
+                    chart_type = st.selectbox("Chart Type", ["Bar", "Line", "Scatter"])
+
+                if chart_type == "Bar":
+                    fig_q = px.bar(
+                        df_view, x=x_axis, y=y_axis, color_discrete_sequence=["#A3E635"]
+                    )
+                elif chart_type == "Line":
+                    fig_q = px.line(
+                        df_view,
+                        x=x_axis,
+                        y=y_axis,
+                        markers=True,
+                        color_discrete_sequence=["#F59E0B"],
+                    )
+                else:
+                    fig_q = px.scatter(
+                        df_view, x=x_axis, y=y_axis, color_discrete_sequence=["#10B981"]
+                    )
+
+                st.plotly_chart(
+                    style_fig(fig_q, f"{y_axis} vs. {x_axis}", height=380),
+                    use_container_width=True,
+                )
+            else:
+                st.info("No numeric columns available to plot in this dataset.")
+
+        with tab_schema:
+            s_left, s_right = st.columns([1, 1.5])
+            with s_left:
+                st.subheader("Column Schema")
+                schema_df = pd.DataFrame(
+                    {
+                        "Column": df_sel.columns,
+                        "Type": df_sel.dtypes.astype(str).values,
+                        "Non-Null": df_sel.notna().sum().values,
+                        "Nulls": df_sel.isna().sum().values,
+                    }
+                )
+                st.dataframe(schema_df, use_container_width=True, hide_index=True)
+            with s_right:
+                st.subheader("Statistical Summary")
+                if num_cols:
+                    st.dataframe(
+                        df_sel[num_cols].describe().round(2), use_container_width=True
+                    )
+                else:
+                    st.info("No numeric columns found for summary statistics.")
+    else:
+        st.warning("No CSV files found in `dashboard/data/`.")
+
+# ── Page 6: Admin-Only Access Log ──────────────────────────────────────────────
+elif page == "Access Log" and st.session_state.user_email in ADMIN_EMAILS:
+    st.title("Visitor & Access Log")
+    st.markdown(
+        '<p class="subtitle">Registered users and recent login activity (visible to admin only)</p>',
+        unsafe_allow_html=True,
+    )
+    with sqlite3.connect(DB_PATH) as conn:
+        df_users = pd.read_sql_query(
+            "SELECT email, created_at FROM users ORDER BY created_at DESC", conn
+        )
+        df_logs = pd.read_sql_query(
+            "SELECT timestamp, email, event FROM access_logs ORDER BY id DESC LIMIT 100",
+            conn,
+        )
+
+    c1, c2 = st.columns(2)
+    c1.metric("Registered Users", f"{len(df_users):,}")
+    c2.metric("Recent Events", f"{len(df_logs):,}")
+
+    st.subheader("Registered Accounts")
+    st.dataframe(df_users, use_container_width=True, hide_index=True)
+
+    st.subheader("Login & Signup Activity")
+    st.dataframe(df_logs, use_container_width=True, hide_index=True)
