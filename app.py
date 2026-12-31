@@ -239,11 +239,17 @@ init_auth_db()
 st.markdown(
     """
     <style>
-    /* Keep Streamlit header transparent so the sidebar toggle (>>) stays clickable */
+    /* Keep header and sidebar toggle button (>>) visible & clickable */
     header[data-testid="stHeader"] {
         background: transparent !important;
+        pointer-events: auto !important;
     }
-    div[data-testid="stToolbar"] { display: none !important; }
+    [data-testid="collapsedControl"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        color: #A3E635 !important;
+    }
     div[data-testid="stDecoration"] { display: none !important; }
     #MainMenu { display: none !important; }
     footer { display: none !important; }
